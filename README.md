@@ -2,7 +2,8 @@
 
 A computer vision project implementing an end-to-end deep learning pipeline for real-time graphics enhancement. A Generative Adversarial Network (GAN) transforms legacy GTA V visuals into enhanced, high-fidelity graphics using image-to-image translation. The model is trained in PyTorch, exported via ONNX, and compiled into an NVIDIA TensorRT engine for real-time inference.
 
-[![Demo](https://img.shields.io/badge/View-Demo-blue?style=for-the-badge&logo=github)](https://ireepr.github.io/gtav_enhance_engine/)
+[![Demo](https://img.shields.io/badge/View-Demo-blue?style=for-the-badge&logo=github)](https://ireepr.github.io/GTAV-Enhance-Engine/)
+
 
 ## System Architecture
 
