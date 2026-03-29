@@ -1,0 +1,14 @@
+torch
+torchvision
+torchaudio
+pillow
+matplotlib
+pandas
+numpy
+mss
+opencv-python
+tqdm
+onnx 
+onnxscript
+tensorrt
+onnxruntime-gpu

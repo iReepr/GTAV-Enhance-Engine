@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GTAV Enhance Engine — AI-Powered Visual Upscaling</title>
+    <style>
+        body {
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: #121212;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            color: white;
+            position: relative;
+        }
+
+        /* Mode toggle button (top right) */
+        .mode-switch-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            padding: 12px 24px;
+            background-color: rgba(255, 255, 255, 0.9);
+            color: #121212;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .mode-switch-btn:hover {
+            background-color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+        }
+
+        .mode-switch-btn.night-mode {
+            background-color: #1a1a1a;
+            color: white;
+            border: 2px solid #333;
+        }
+
+        .mode-switch-btn.night-mode:hover {
+            background-color: #222;
+        }
+
+        /* Slider wrapper */
+        .wrapper {
+            position: relative;
+            width: 95vw;
+            max-width: 1200px;
+            aspect-ratio: 16 / 9;
+            overflow: hidden;
+            border: 2px solid #333;
+            border-radius: 8px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+            user-select: none;
+        }
+
+        .image {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: cover;
+            transition: background-image 0.3s ease-in-out;
+        }
+
+        /* Upscaled image (background — right side) */
+        .image-upscale {
+            z-index: 1;
+            background-image: url('images/Vespucci-GTAV_upscaled.jpg');
+        }
+
+        /* Original image (foreground — left side, dynamically clipped) */
+        .image-original {
+            z-index: 2;
+            background-image: url('images/Vespucci-GTAV.jpg');
+            clip-path: polygon(0 0, 50% 0, 50% 100%, 0 100%);
+        }
+
+        /* Labels */
+        .label {
+            position: absolute;
+            bottom: 25px;
+            font-size: 13px;
+            font-weight: bold;
+            color: #fff;
+            background: rgba(0, 0, 0, 0.75);
+            padding: 10px 18px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            pointer-events: none;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            white-space: nowrap;
+            transition: opacity 0.3s ease;
+        }
+
+        .label-original {
+            left: 25px;
+            border-left: 3px solid #ff4444;
+        }
+
+        .label-upscale {
+            right: 25px;
+            border-right: 3px solid #44ff44;
+        }
+
+        /* Invisible range input for interaction */
+        .slider-input {
+            position: absolute;
+            z-index: 10;
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            outline: none;
+            margin: 0;
+            cursor: ew-resize;
+        }
+
+        .slider-input::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 42px;
+            height: 42px;
+            background: transparent;
+            border: none;
+        }
+
+        .slider-input::-moz-range-thumb {
+            appearance: none;
+            width: 42px;
+            height: 42px;
+            background: transparent;
+            border: none;
+        }
+
+        /* Slider handle — vertical line */
+        .slider-handle {
+            position: absolute;
+            z-index: 5;
+            top: 0;
+            left: 50%;
+            width: 3px;
+            height: 100%;
+            background: #fff;
+            transform: translateX(-50%);
+            pointer-events: none;
+        }
+
+        /* Slider handle — circle with arrows */
+        .handle-thumb {
+            height: 42px;
+            width: 42px;
+            border: 3px solid #fff;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(4px);
+        }
+
+        /* CSS-only arrows */
+        .handle-thumb::before,
+        .handle-thumb::after {
+            position: absolute;
+            content: "";
+            top: 50%;
+            border: 10px solid transparent;
+            border-bottom-width: 0px;
+            border-right-width: 0px;
+            transform: translate(-50%, -50%) rotate(45deg);
+        }
+
+        /* Left arrow */
+        .handle-thumb::before {
+            left: 40%;
+            border-left-color: #fff;
+        }
+
+        /* Right arrow */
+        .handle-thumb::after {
+            left: 60%;
+            border-top-color: #fff;
+        }
+    </style>
+</head>
+
+<body>
+
+    <button class="mode-switch-btn" id="mode-switch">View Night Scene</button>
+
+    <div class="wrapper">
+        <div class="image image-upscale" id="img-upscale">
+            <span class="label label-upscale" id="lbl-upscale">Upscaled</span>
+        </div>
+
+        <div class="image image-original" id="img-original">
+            <span class="label label-original" id="lbl-original">Original</span>
+        </div>
+
+        <div class="slider-handle" id="slider-handle">
+            <span class="handle-thumb"></span>
+        </div>
+
+        <input type="range" min="0" max="100" value="50" class="slider-input" id="compare-slider">
+    </div>
+
+    <script>
+        const input = document.getElementById('compare-slider');
+        const imageOriginal = document.getElementById('img-original');
+        const imageUpscale = document.getElementById('img-upscale');
+        const handle = document.getElementById('slider-handle');
+        const labelOriginal = document.getElementById('lbl-original');
+        const labelUpscale = document.getElementById('lbl-upscale');
+        const modeBtn = document.getElementById('mode-switch');
+
+        // Slider logic
+        input.addEventListener('input', (e) => {
+            const value = e.target.value;
+            imageOriginal.style.clipPath = `polygon(0 0, ${value}% 0, ${value}% 100%, 0 100%)`;
+            handle.style.left = `${value}%`;
+        });
+
+        // Example toggle logic
+        let isNightMode = false;
+
+        const examples = {
+            day: {
+                original: 'images/Vespucci-GTAV.jpg',
+                upscale: 'images/Vespucci-GTAV_upscaled.jpg',
+                lblOriginal: 'Original',
+                lblUpscale: 'Upscaled',
+                btnText: 'View Night Scene'
+            },
+            night: {
+                original: 'images/GTAV-Night.jpg',
+                upscale: 'images/GTAV-Night_upscaled.jpg',
+                lblOriginal: 'Original',
+                lblUpscale: 'Upscaled',
+                btnText: 'View Day Scene'
+            }
+        };
+
+        modeBtn.addEventListener('click', () => {
+            isNightMode = !isNightMode;
+            const activeExample = isNightMode ? examples.night : examples.day;
+
+            imageOriginal.style.backgroundImage = `url('${activeExample.original}')`;
+            imageUpscale.style.backgroundImage = `url('${activeExample.upscale}')`;
+
+            labelOriginal.textContent = activeExample.lblOriginal;
+            labelUpscale.textContent = activeExample.lblUpscale;
+
+            modeBtn.textContent = activeExample.btnText;
+            modeBtn.classList.toggle('night-mode');
+
+            // Reset slider to center
+            input.value = 50;
+            input.dispatchEvent(new Event('input'));
+        });
+
+    </script>
+
+</body>
+
+</html>
